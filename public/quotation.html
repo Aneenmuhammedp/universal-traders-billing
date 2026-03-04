@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Universal Traders Estimate Bill</title>
+
+
+
+<style>
+
+body {
+
+    font-family: Arial, sans-serif;
+
+    margin: 0;
+
+    padding: 20px;
+
+    background: linear-gradient(135deg,#0f2f76,#2b6edc,#6fa8ff);
+
+}
+
+
+
+.container {
+
+    background: #fff;
+
+    padding: 25px;
+
+    border-radius: 10px;
+
+    max-width: 1100px;
+
+    margin: auto;
+
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+
+}
+
+
+
+h1 {
+
+    text-align: center;
+
+    margin: 0;
+
+}
+
+
+
+.header-info {
+
+    text-align: center;
+
+    margin-bottom: 20px;
+
+}
+
+
+
+.section {
+
+    margin-bottom: 20px;
+
+}
+
+
+
+input {
+
+    padding: 6px;
+
+    margin: 4px 0;
+
+    width: 100%;
+
+    box-sizing: border-box;
+
+}
+
+
+
+table {
+
+    width: 100%;
+
+    border-collapse: collapse;
+
+    margin-top: 10px;
+
+}
+
+
+
+th, td {
+
+    border: 1px solid #ccc;
+
+    padding: 8px;
+
+    text-align: center;
+
+}
+
+
+
+th {
+
+    background: #e0f2fe;
+
+}
+
+
+
+button {
+
+    padding: 8px 14px;
+
+    border: none;
+
+    border-radius: 5px;
+
+    cursor: pointer;
+
+    margin: 5px 0;
+
+}
+
+
+
+.add-btn { background: #0369a1; color: white; }
+
+.clear-btn { background: #ef4444; color: white; }
+
+.print-btn { background: #16a34a; color: white; }
+
+
+
+.remove-btn {
+
+    background: red;
+
+    color: white;
+
+    font-weight: bold;
+
+}
+
+
+
+.summary {
+
+    margin-top: 20px;
+
+    float: right;
+
+    width: 300px;
+
+}
+
+
+
+.summary div {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    margin: 5px 0;
+
+}
+
+
+
+.summary .grand {
+
+    font-weight: bold;
+
+    font-size: 18px;
+
+}
+
+
+
+@media(max-width:768px){
+
+    table, th, td {
+
+        font-size: 12px;
+
+    }
+
+    .summary {
+
+        width: 100%;
+
+        float: none;
+
+    }
+
+}
+
+
+
+@media print {
+
+    button {
+
+        display: none;
+
+    }
+
+    body {
+
+        background: white;
+
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+
+
+<div class="container">
+
+
+
+<h1>UNIVERSAL TRADERS</h1>
+
+<div class="header-info">
+
+    Phone: 9947976620<br>
+
+    Date: <span id="todayDate"></span>
+
+</div>
+
+
+
+<div class="section">
+
+    <h3>Customer Details</h3>
+
+    Name: <input type="text" id="custName">
+
+    Address: <input type="text" id="custAddress">
+
+    Phone: <input type="tel" id="custPhone" pattern="[0-9]{10}" placeholder="10 digit phone">
+
+    Estimate Date: <input type="date" id="estimateDate">
+
+    <p style="font-size: 12px;color:#666;margin-top: 6px;">
+        note:Customer details are used only for generating the estimate bill and are not stored or transmitted online.
+    </p>
+
+
+</div>
+
+
+
+
+<div class="section">
+
+    <h3>Items</h3>
+
+    <table id="itemsTable">
+
+        <thead>
+
+            <tr>
+
+                <th>Description</th>
+
+                <th>Qty</th>
+
+                <th>Unit Price (₹)</th>
+
+                <th>Total (₹)</th>
+
+                <th>X</th>
+
+            </tr>
+
+        </thead>
+
+        <tbody id="tableBody">
+
+        </tbody>
+
+    </table>
+
+
+
+    <button class="add-btn" onclick="addRow()">Add Item</button>
+
+</div>
+
+
+
+<div class="summary">
+
+
+
+    <div class="grand"><span>Grand Total:</span><span>₹ <span id="grandTotal">0</span></span></div>
+
+</div>
+
+
+
+<div style="clear:both;"></div>
+
+
+
+<br>
+
+<button class="clear-btn" onclick="clearAll()">Clear All</button>
+
+<button class="print-btn" onclick="window.print()">Print / Save PDF</button>
+
+
+
+</div>
+
+
+
+<script>
+
+document.getElementById("todayDate").innerText =
+
+    new Date().toLocaleDateString('en-IN');
+
+
+
+document.getElementById("estimateDate").valueAsDate = new Date();
+
+
+
+function addRow(desc="", qty="", price="") {
+
+    const table = document.getElementById("tableBody");
+
+    const row = document.createElement("tr");
+
+
+
+    row.innerHTML = `
+
+        <td><input type="text" value="${desc}" class="desc"></td>
+
+        <td><input type="number" min="0" value="${qty}" class="qty"></td>
+
+        <td><input type="number" min="0" value="${price}" class="price"></td>
+
+        <td class="lineTotal">0</td>
+
+        <td><button class="remove-btn" onclick="removeRow(this)">X</button></td>
+
+    `;
+
+
+
+    table.appendChild(row);
+
+
+
+    const inputs = row.querySelectorAll("input");
+
+    inputs.forEach(input => {
+
+        input.addEventListener("input", calculateTotals);
+
+    });
+
+
+
+    calculateTotals();
+
+}
+
+
+
+function removeRow(btn) {
+
+    btn.parentElement.parentElement.remove();
+
+    calculateTotals();
+
+}
+
+
+
+function calculateTotals() {
+
+    let subTotal = 0;
+
+
+
+    document.querySelectorAll("#tableBody tr").forEach(row => {
+
+        const qty = parseFloat(row.querySelector(".qty").value) || 0;
+
+        const price = parseFloat(row.querySelector(".price").value) || 0;
+
+
+
+        if(qty < 0 || price < 0){
+
+            alert("Negative values not allowed");
+
+            return;
+
+        }
+
+
+
+        const total = qty * price;
+
+        row.querySelector(".lineTotal").innerText = total.toFixed(2);
+
+        subTotal += total;
+
+    });
+
+
+
+    
+
+    const grand = subTotal ;
+
+
+
+    document.getElementById("grandTotal").innerText = grand.toFixed(2);
+
+}
+
+
+
+function clearAll(){
+
+    document.getElementById("custName").value="";
+
+    document.getElementById("custAddress").value="";
+
+    document.getElementById("custPhone").value="";
+
+    document.getElementById("estimateDate").valueAsDate=new Date();
+
+    document.getElementById("tableBody").innerHTML="";
+
+    for(let i=0;i<3;i++) addRow();
+
+    calculateTotals();
+
+}
+
+
+
+for(let i=0;i<3;i++) addRow();
+
+</script>
+
+
+
+</body>
+
+</html>
